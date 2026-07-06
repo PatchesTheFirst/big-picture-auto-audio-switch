@@ -12,6 +12,11 @@
     <AssemblyName>BigPictureAutoAudioSwitch</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>BigPictureAutoAudioSwitch.Program</StartupObject>
+    <!-- WFAC010: DPI awareness is declared in app.manifest, which is the correct
+         mechanism for this WPF-first app. The WinForms analyzer's SetHighDpiMode /
+         ApplicationHighDpiMode advice only applies when starting via the WinForms
+         bootstrap (ApplicationConfiguration.Initialize), which we don't use. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
     
     <!-- Version Info -->
     <Version>1.1.0</Version>
