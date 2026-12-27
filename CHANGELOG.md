@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Runtime updated from .NET 8 to .NET 10 LTS (supported until November 2028). No behavior change; OS requirements are unchanged.
+
 ### Fixed
 - Settings and About windows now size to their content, so nothing is cut off when a warning appears or Windows text size is increased. On small screens the content scrolls while the Save / View on GitHub button stays visible.
 - "Open Logs Folder" wraps to the next line instead of running off the right edge at larger text sizes

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A Windows-only WPF system tray application (.NET 8, `net8.0-windows10.0.17763.0`) that automatically switches the default audio output device when Steam Big Picture Mode opens, and restores the previous device when it closes. There is no main window — the app lives entirely in the tray.
+A Windows-only WPF system tray application (.NET 10, `net10.0-windows10.0.17763.0`) that automatically switches the default audio output device when Steam Big Picture Mode opens, and restores the previous device when it closes. There is no main window — the app lives entirely in the tray.
 
 ## Commands
 

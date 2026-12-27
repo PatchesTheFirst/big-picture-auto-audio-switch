@@ -1,8 +1,8 @@
 using System.Windows;
-using System.Windows.Controls;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Application = System.Windows.Application;
+using ContextMenu = System.Windows.Controls.ContextMenu;
 
 namespace BigPictureAutoAudioSwitch.Services;
 
