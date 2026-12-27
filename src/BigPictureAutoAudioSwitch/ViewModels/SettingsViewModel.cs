@@ -20,6 +20,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly ISettingsValidator _settingsValidator;
     private bool _disposed;
 
+    // The device the user wants, kept even while it is disconnected and can't be selected
+    private string? _targetDeviceId;
+    private bool _isRefreshingDevices;
+
     [ObservableProperty]
     private ObservableCollection<AudioDevice> _devices = [];
 
@@ -92,27 +96,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     private async Task LoadSettingsAsync()
     {
-        // Load devices
-        Devices.Clear();
-        foreach (var device in _audioService.GetPlaybackDevices())
-        {
-            Devices.Add(device);
-        }
-
-        // Set selected device and check if it still exists
-        var targetId = _settingsService.Settings.TargetDeviceId;
-        TargetDeviceMissing = false;
-        
-        if (!string.IsNullOrEmpty(targetId))
-        {
-            SelectedDevice = Devices.FirstOrDefault(d => d.Id == targetId);
-            
-            // Check if the saved device no longer exists
-            if (SelectedDevice == null && !_audioService.DeviceExists(targetId))
-            {
-                TargetDeviceMissing = true;
-            }
-        }
+        _targetDeviceId = _settingsService.Settings.TargetDeviceId;
+        ReloadDevices();
 
         // Load other settings
         // Use IsEnabledAndValidAsync to ensure the checkbox reflects reality
@@ -127,10 +112,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedDeviceChanged(AudioDevice? value)
     {
-        if (!IsLoading)
-        {
-            HasChanges = true;
-        }
+        // Reloading the list clears and restores the selection; that is not a user choice
+        if (IsLoading || _isRefreshingDevices) return;
+
+        _targetDeviceId = value?.Id;
+        HasChanges = true;
     }
 
     partial void OnLaunchOnStartupChanged(bool value)
@@ -182,7 +168,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _settingsService.Settings.TargetDeviceId = SelectedDevice?.Id;
+        _settingsService.Settings.TargetDeviceId = _targetDeviceId;
         _settingsService.Settings.ShowNotifications = ShowNotifications;
         _settingsService.Settings.CheckForUpdates = CheckForUpdates;
         
@@ -193,25 +179,41 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         await _startupService.SetEnabledAsync(LaunchOnStartup);
         
         HasChanges = false;
-        TargetDeviceMissing = false;
+        UpdateTargetDeviceMissing();
     }
 
     [RelayCommand]
-    private void RefreshDevices()
+    private void RefreshDevices() => ReloadDevices();
+
+    /// <summary>
+    /// Rebuilds the device list and selects the target device if it is available.
+    /// </summary>
+    private void ReloadDevices()
     {
-        var currentId = SelectedDevice?.Id;
-        
-        Devices.Clear();
-        foreach (var device in _audioService.GetPlaybackDevices())
+        _isRefreshingDevices = true;
+        try
         {
-            Devices.Add(device);
+            Devices.Clear();
+            foreach (var device in _audioService.GetPlaybackDevices())
+            {
+                Devices.Add(device);
+            }
+
+            SelectedDevice = Devices.FirstOrDefault(d => d.Id == _targetDeviceId);
+        }
+        finally
+        {
+            _isRefreshingDevices = false;
         }
 
-        // Try to restore selection
-        if (!string.IsNullOrEmpty(currentId))
-        {
-            SelectedDevice = Devices.FirstOrDefault(d => d.Id == currentId);
-        }
+        UpdateTargetDeviceMissing();
+    }
+
+    private void UpdateTargetDeviceMissing()
+    {
+        TargetDeviceMissing = SelectedDevice == null
+            && !string.IsNullOrEmpty(_targetDeviceId)
+            && !_audioService.DeviceExists(_targetDeviceId);
     }
 
     [RelayCommand]

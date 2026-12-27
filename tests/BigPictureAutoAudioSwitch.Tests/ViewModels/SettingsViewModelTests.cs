@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using BigPictureAutoAudioSwitch.Services;
 using BigPictureAutoAudioSwitch.ViewModels;
 using FluentAssertions;
@@ -172,6 +173,111 @@ public class SettingsViewModelTests
         viewModel.TargetDeviceMissing.Should().BeFalse();
         viewModel.SelectedDevice.Should().NotBeNull();
         viewModel.SelectedDevice!.Id.Should().Be("id2");
+    }
+
+    private static readonly AudioDevice Speakers = new("id1", "Speakers", "Speakers (USB)", true);
+    private static readonly AudioDevice Tv = new("id2", "TV", "TV (HDMI)", false);
+
+    /// <summary>
+    /// Creates an initialized view model whose saved target is the TV. Mimics the ComboBox,
+    /// which clears its bound selection when the device list is reset.
+    /// </summary>
+    private async Task<(SettingsViewModel ViewModel, AppSettings Settings)> CreateWithTvAsTargetAsync(
+        params AudioDevice[] connectedDevices)
+    {
+        var settings = new AppSettings { TargetDeviceId = Tv.Id };
+        _settingsServiceMock.Setup(s => s.Settings).Returns(settings);
+        SetConnectedDevices(connectedDevices);
+
+        var viewModel = CreateViewModel();
+        viewModel.Devices.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset) viewModel.SelectedDevice = null;
+        };
+        await viewModel.InitializeAsync();
+        return (viewModel, settings);
+    }
+
+    private void SetConnectedDevices(params AudioDevice[] devices)
+    {
+        _audioServiceMock.Setup(a => a.GetPlaybackDevices()).Returns(devices);
+        _audioServiceMock.Setup(a => a.DeviceExists(It.IsAny<string>()))
+            .Returns((string id) => devices.Any(d => d.Id == id));
+    }
+
+    [Fact]
+    public async Task SaveCommand_WhenTargetDeviceIsDisconnected_KeepsSavedDevice()
+    {
+        var (viewModel, settings) = await CreateWithTvAsTargetAsync(Speakers);
+        viewModel.ShowNotifications = !viewModel.ShowNotifications;
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        settings.TargetDeviceId.Should().Be(Tv.Id);
+        viewModel.TargetDeviceMissing.Should().BeTrue("the device is still unavailable");
+        viewModel.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SaveCommand_WhenTargetDeviceDisconnectsWhileOpen_KeepsSavedDevice()
+    {
+        var (viewModel, settings) = await CreateWithTvAsTargetAsync(Speakers, Tv);
+        SetConnectedDevices(Speakers);
+        viewModel.RefreshDevicesCommand.Execute(null);
+        viewModel.TargetDeviceMissing.Should().BeTrue();
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        settings.TargetDeviceId.Should().Be(Tv.Id);
+    }
+
+    [Fact]
+    public async Task SaveCommand_WhenMissingDeviceIsReplaced_SavesNewDevice()
+    {
+        var (viewModel, settings) = await CreateWithTvAsTargetAsync(Speakers);
+        viewModel.SelectedDevice = viewModel.Devices[0];
+        viewModel.HasChanges.Should().BeTrue();
+
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        settings.TargetDeviceId.Should().Be(Speakers.Id);
+        viewModel.TargetDeviceMissing.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RefreshDevicesCommand_WhenNothingChanged_DoesNotMarkChanges()
+    {
+        var (viewModel, _) = await CreateWithTvAsTargetAsync(Speakers, Tv);
+
+        viewModel.RefreshDevicesCommand.Execute(null);
+
+        viewModel.SelectedDevice.Should().Be(Tv);
+        viewModel.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RefreshDevicesCommand_KeepsUnsavedSelection()
+    {
+        var (viewModel, _) = await CreateWithTvAsTargetAsync(Speakers, Tv);
+        viewModel.SelectedDevice = viewModel.Devices[0];
+
+        viewModel.RefreshDevicesCommand.Execute(null);
+
+        viewModel.SelectedDevice.Should().Be(Speakers);
+        viewModel.HasChanges.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RefreshDevicesCommand_WhenMissingDeviceReturns_SelectsItAgain()
+    {
+        var (viewModel, _) = await CreateWithTvAsTargetAsync(Speakers);
+        SetConnectedDevices(Speakers, Tv);
+
+        viewModel.RefreshDevicesCommand.Execute(null);
+
+        viewModel.SelectedDevice.Should().Be(Tv);
+        viewModel.TargetDeviceMissing.Should().BeFalse();
+        viewModel.HasChanges.Should().BeFalse();
     }
 
     [Fact]

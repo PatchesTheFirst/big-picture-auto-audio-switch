@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Settings and About windows now size to their content, so nothing is cut off when a warning appears or Windows text size is increased. On small screens the content scrolls while the Save / View on GitHub button stays visible.
+- "Open Logs Folder" wraps to the next line instead of running off the right edge at larger text sizes
+- Long audio device names end in an ellipsis and show the full name in a tooltip
+- Saving Settings while the configured audio device is disconnected (e.g., the TV is off) no longer erases it
+- Refreshing the device list, or plugging in or removing a device, no longer triggers a false "unsaved changes" prompt
+
 ### Pending
 - TODO: capture Settings window and tray menu screenshots for the README
 

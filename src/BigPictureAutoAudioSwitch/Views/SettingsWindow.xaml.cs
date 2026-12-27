@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using BigPictureAutoAudioSwitch.Helpers;
 using BigPictureAutoAudioSwitch.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -13,6 +14,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        this.KeepInWorkArea();
         _viewModel = App.Services.GetRequiredService<SettingsViewModel>();
         DataContext = _viewModel;
         
