@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+using ContextMenu = System.Windows.Controls.ContextMenu;
 
 namespace BigPictureAutoAudioSwitch.Services;
 
